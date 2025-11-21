@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dự đoán giá xe</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background-color: #1e40af;
+      color: white;
+      padding: 25px 0;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    header h2 {
+      margin: 0;
+      font-size: 32px;
+      font-weight: bold;
+    }
+
+    .container {
+      background: #ffffff;
+      margin: 40px auto;
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+      max-width: 800px;
+    }
+
+    label {
+      font-weight: 600;
+      margin-top: 15px;
+      display: block;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 10px;
+      margin-top: 6px;
+      margin-bottom: 15px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      background-color: #2563eb;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 20px;
+      transition: background-color 0.3s ease;
+    }
+
+    button:hover {
+      background-color: #1d4ed8;
+    }
+
+    #predictionResult {
+      font-size: 20px;
+      color: #059669;
+      font-weight: bold;
+      margin-top: 25px;
+      text-align: center;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        margin: 20px;
+        padding: 20px;
+      }
+
+      header h2 {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h2>🚘 Dự đoán giá xe ô tô</h2>
+  </header>
+
+  <div class="container">
+    <form onsubmit="event.preventDefault(); predictPrice();">
+      <!-- Hãng xe -->
+      <label for="brand">Hãng xe:</label>
+      <input type="text" id="brand" list="brand_list" />
+      <datalist id="brand_list"></datalist>
+      <input type="hidden" id="encoded_brand" />
+
+      <!-- Mẫu xe -->
+      <label for="model">Mẫu xe:</label>
+      <input type="text" id="model" list="model_list" />
+      <datalist id="model_list"></datalist>
+      <input type="hidden" id="encoded_model" />
+
+      <!-- Năm sản xuất -->
+      <label for="model_year">Năm sản xuất:</label>
+      <input type="text" id="model_year" list="year_list" />
+      <datalist id="year_list"></datalist>
+      <input type="hidden" id="encoded_model_year" />
+
+      <!-- Số km đã đi -->
+      <label for="log10_milage">Số km đã đi (log10):</label>
+      <input type="number" step="0.01" id="log10_milage" />
+
+      <!-- Loại nhiên liệu -->
+      <label for="fuel_type">Loại nhiên liệu:</label>
+      <input type="text" id="fuel_type" list="fuel_list" />
+      <datalist id="fuel_list"></datalist>
+      <input type="hidden" id="encoded_fuel_type" />
+
+      <!-- Các input tiếp theo -->
+      <label for="HP">Mã lực (HP):</label>
+      <input type="number" id="HP" />
+
+      <label for="Liters">Dung tích động cơ (Lít):</label>
+      <input type="number" step="0.1" id="Liters" />
+
+      <label for="Cylinder">Xe có xi-lanh:</label>
+      <select id="Cylinder">
+        <option value="0">Không</option>
+        <option value="1">Có</option>
+      </select>
+
+      <label for="Straight">Động cơ dạng thẳng:</label>
+      <select id="Straight">
+        <option value="1">Có</option>
+        <option value="0">Không</option>
+      </select>
+
+      <label for="Flat">Động cơ dạng nằm ngang:</label>
+      <select id="Flat">
+        <option value="1">Có</option>
+        <option value="0">Không</option>
+      </select>
+
+      <label for="gear_type">Loại hộp số:</label>
+      <select id="gear_type">
+        <option value="1">Automatic</option>
+        <option value="2">Manual</option>
+        <option value="3">Both</option>
+      </select>
+
+      <label for="transmission_type">Kiểu truyền động:</label>
+      <select id="transmission_type">
+        <option value="0">Không hỗ trợ</option>
+        <option value="1">CVT</option>
+        <option value="2">Dual Shift Mode</option>
+        <option value="3">Overdrive</option>
+      </select>
+
+      <label for="speed_value">Số cấp số:</label>
+      <select id="speed_value">
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+        <option value="7">7</option>
+        <option value="8">8</option>
+        <option value="9">9</option>
+        <option value="10">10</option>
+      </select>
+
+      <label for="ext_col">Màu ngoại thất:</label>
+      <input type="text" id="ext_col" list="ext_col_list" />
+      <datalist id="ext_col_list"></datalist>
+      <input type="hidden" id="encoded_ext_col" />
+
+      <label for="int_col">Màu nội thất:</label>
+      <input type="text" id="int_col" list="int_col_list" />
+      <datalist id="int_col_list"></datalist>
+      <input type="hidden" id="encoded_int_col" />
+
+      <label for="encoded_accident">Xe từng bị tai nạn:</label>
+      <select id="encoded_accident">
+        <option value="1">Có</option>
+        <option value="0">Không</option>
+      </select>
+
+      <button type="submit">Dự đoán</button>
+    </form>
+
+    <div id="predictionResult"></div>
+  </div>
+
+  <script>
+    let brands = ["Ford", "BMW", "Mercedes-Benz", "Chevrolet", "Toyota"];
+    let models = ["Camry", "Corolla", "F-150", "M3 Base"];
+    let years = Array.from({ length: 36 }, (_, i) => 1990 + i);
+    let fuelTypes = ["E85 Flex Fuel", "Gasoline", "Hybrid"];
+    let colors = ["Black", "White", "Silver", "Blue", "Red"];
+    let intColors = ["Black", "Beige", "Grey", "Brown"];
+
+    function populateList(listId, items) {
+      let dataList = document.getElementById(listId);
+      items.forEach(item => {
+        let option = document.createElement("option");
+        option.value = item;
+        dataList.appendChild(option);
+      });
+    }
+
+    populateList("brand_list", brands);
+    populateList("model_list", models);
+    populateList("year_list", years);
+    populateList("fuel_list", fuelTypes);
+    populateList("ext_col_list", colors);
+    populateList("int_col_list", intColors);
+
+    function encodeValue(id, array) {
+      let element = document.getElementById(id);
+      element.addEventListener("input", function () {
+        let index = array.indexOf(this.value);
+        document.getElementById(`encoded_${id}`).value = index !== -1 ? index : -1;
+      });
+    }
+
+    encodeValue("brand", brands);
+    encodeValue("model", models);
+    encodeValue("model_year", years);
+    encodeValue("fuel_type", fuelTypes);
+    encodeValue("ext_col", colors);
+    encodeValue("int_col", intColors);
+
+    function predictPrice() {
+      const data = {
+        model_year: document.getElementById("model_year").value,
+        encoded_model_year: document.getElementById("encoded_model_year").value,
+        log10_milage: document.getElementById("log10_milage").value,
+        encoded_brand: document.getElementById("encoded_brand").value,
+        encoded_model: document.getElementById("encoded_model").value,
+        encoded_fuel_type: document.getElementById("encoded_fuel_type").value,
+        HP: document.getElementById("HP").value,
+        Liters: document.getElementById("Liters").value,
+        Cylinder: document.getElementById("Cylinder").value,
+        Straight: document.getElementById("Straight").value,
+        Flat: document.getElementById("Flat").value,
+        gear_type: document.getElementById("gear_type").value,
+        transmission_type: document.getElementById("transmission_type").value,
+        speed_value: document.getElementById("speed_value").value,
+        encoded_ext_col: document.getElementById("encoded_ext_col").value,
+        encoded_int_col: document.getElementById("encoded_int_col").value,
+        encoded_accident: document.getElementById("encoded_accident").value
+      };
+
+      console.log("Sending data:", data);
+
+      fetch("http://127.0.0.1:5000/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      })
+      .then(response => response.json())
+      .then(data => {
+        document.getElementById("predictionResult").innerText =
+          `Giá xe dự đoán: ${Math.round(10**(data.predicted_price))} USD`;
+      })
+      .catch(error => console.error("Lỗi:", error));
+    }
+  </script>
+</body>
+</html>
